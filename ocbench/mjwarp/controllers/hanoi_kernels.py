@@ -30,7 +30,6 @@ from ocbench.mjwarp.primitives.primitive_kernels import (
     _rotation_log,
     _rotvec_to_mat,
     _sample_plan_time,
-    _shortest_yaw_n2,
     _smooth_times,
     _write_key,
     _yaw_error,
@@ -354,14 +353,16 @@ def _generate_hanoi_plan(
 
     disk_initial_pos = disk_center + _rotated_grasp_offset(disk_yaw, grasp_sign, grasp_y)
     disk_initial_pos = wp.vec3(disk_initial_pos[0], disk_initial_pos[1], disk_initial_pos[2] + disk_half_height * 0.8)
-    disk_initial_yaw = _shortest_yaw_n2(eff_yaw, disk_yaw + 1.5707963267948966)
+    # Keep the hole on the wrist camera side of the grasp at pickup and insertion.
+    grasp_yaw_offset = grasp_sign * 1.5707963267948966
+    disk_initial_yaw = disk_yaw + grasp_yaw_offset
     disk_initial_yaw = disk_initial_yaw + _rand_uniform(world_id, seeds, rng_counter, -0.02, 0.02)
 
     target_center = target_pos_arr[world_id]
     target_yaw = target_yaw_arr[world_id]
     disk_goal_pos = target_center + _rotated_grasp_offset(target_yaw, grasp_sign, grasp_y)
     disk_goal_pos = wp.vec3(disk_goal_pos[0], disk_goal_pos[1], disk_goal_pos[2] + disk_half_height * 0.8)
-    disk_goal_yaw = _shortest_yaw_n2(disk_initial_yaw, target_yaw + 1.5707963267948966)
+    disk_goal_yaw = target_yaw + grasp_yaw_offset
     eff_goal_pos = wp.vec3(
         _rand_uniform(world_id, seeds, rng_counter, arm_lo[0], arm_hi[0]),
         _rand_uniform(world_id, seeds, rng_counter, arm_lo[1], arm_hi[1]),
